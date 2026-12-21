@@ -20,7 +20,7 @@ npm run build
 npm run preview
 ```
 
-For deployments, route dashboard `/api` requests through a same-origin reverse proxy to the backend. If the frontend calls a different API origin, set `VITE_API_BASE_URL` to that public origin and configure backend CORS with the dashboard origin. Only a public API base URL belongs in frontend variables; never provide JWT secrets, database credentials, RabbitMQ URLs, or other backend secrets.
+For deployments, route dashboard `/api` requests through a same-origin reverse proxy to the backend. If the frontend calls a different API origin, set `VITE_API_BASE_URL` to that public origin and add the exact dashboard origin to backend `CORS_ORIGINS`. Set `TRUST_PROXY_HOPS` only when the API is behind that many trusted reverse proxies. Only a public API base URL belongs in frontend variables; never provide JWT secrets, database credentials, RabbitMQ URLs, or other backend secrets.
 
 ## Dashboard features
 

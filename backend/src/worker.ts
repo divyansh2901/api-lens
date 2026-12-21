@@ -1,5 +1,6 @@
 import prisma from "./config/prisma.js";
 import { startTelemetryWorker } from "./services/telemetry-worker.service.js";
+import { logger } from "./config/logger.js";
 
 const worker = startTelemetryWorker();
 let shuttingDown = false;
@@ -7,16 +8,14 @@ let shuttingDown = false;
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.info("Stopping API Lens telemetry worker", { signal });
+  logger.info({ signal }, "Stopping API Lens telemetry worker");
 
   try {
     await worker.close();
     await prisma.$disconnect();
-    console.info("API Lens telemetry worker stopped");
+    logger.info("API Lens telemetry worker stopped");
   } catch (error) {
-    console.error("API Lens telemetry worker shutdown failed", {
-      errorName: error instanceof Error ? error.name : "UnknownError",
-    });
+    logger.error({ errorName: error instanceof Error ? error.name : "UnknownError" }, "API Lens telemetry worker shutdown failed");
     process.exitCode = 1;
   }
 }

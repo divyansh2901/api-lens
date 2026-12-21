@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../utils/errors.js";
+import { logger } from "../config/logger.js";
 
 /**
  * Centralized error-handling middleware.
@@ -17,10 +18,16 @@ import { AppError } from "../utils/errors.js";
  */
 export function errorHandler(
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
+  const requestLogger = (req as Request & { log?: typeof logger }).log ?? logger;
+
   const bodyParserError = err as Error & { type?: string };
   if (bodyParserError.type === "entity.parse.failed") {
     res.status(400).json({
@@ -39,6 +46,8 @@ export function errorHandler(
 
   // If it's our custom error, we know the status code and error code
   if (err instanceof AppError) {
+    if (err.statusCode >= 500) requestLogger.error({ code: err.code, errorName: err.name }, "Application request failed");
+    else requestLogger.warn({ code: err.code, statusCode: err.statusCode }, "Request rejected");
     res.status(err.statusCode).json({
       success: false,
       error: {
@@ -51,7 +60,7 @@ export function errorHandler(
 
   // Unknown error — log it for debugging, but send a generic response
   // Never expose stack traces or internal details to the client
-  console.error("Unexpected error:", err);
+  requestLogger.error({ errorName: err.name }, "Unexpected request failure");
 
   res.status(500).json({
     success: false,

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { Bot, Lightbulb, MessageCircleQuestion, Send, Sparkles } from "lucide-react";
 import { Button, Card, Input, LoadingState } from "./ui";
 import { ApiError, apiRequest, rangeQuery } from "../services/api";
+import { useAuth } from "../services/auth";
 import type { TimeRange } from "../types/api";
 
 interface Observation { category: string; title: string; fact: string; evidence: string }
@@ -10,6 +12,7 @@ interface InsightData { range: TimeRange; generatedAt: string; executiveSummary:
 interface AnswerData { range: TimeRange; answer: string; observedFacts: string[]; possibleExplanations: string[]; recommendations: string[] }
 
 export default function AiObservatory({ projectId, range, token }: { projectId: string; range: string; token: string | null }) {
+  const { signOut } = useAuth(); const navigate = useNavigate();
   const [insights, setInsights] = useState<InsightData | null>(null);
   const [insightLoading, setInsightLoading] = useState(false); const [insightError, setInsightError] = useState("");
   const [question, setQuestion] = useState(""); const [answer, setAnswer] = useState<AnswerData | null>(null);
@@ -25,7 +28,7 @@ export default function AiObservatory({ projectId, range, token }: { projectId: 
   async function generateInsights() {
     const current = ++insightRequest.current; setInsightLoading(true); setInsightError(""); setInsights(null);
     try { const result = await apiRequest<InsightData>(`/api/analytics/${encodeURIComponent(projectId)}/insights${rangeQuery(range)}`, {}, token); if (current === insightRequest.current) setInsights(result); }
-    catch (error) { if (current === insightRequest.current) setInsightError(aiMessage(error)); }
+    catch (error) { if (current === insightRequest.current) { if (error instanceof ApiError && error.status === 401) { signOut(); navigate("/login", { replace: true }); } else setInsightError(aiMessage(error)); } }
     finally { if (current === insightRequest.current) setInsightLoading(false); }
   }
 
@@ -33,17 +36,17 @@ export default function AiObservatory({ projectId, range, token }: { projectId: 
     event.preventDefault(); if (!question.trim()) return;
     const current = ++askRequest.current; setAskLoading(true); setAskError(""); setAnswer(null);
     try { const result = await apiRequest<AnswerData>(`/api/analytics/${encodeURIComponent(projectId)}/ask${rangeQuery(range)}`, { method: "POST", body: JSON.stringify({ question: question.trim() }) }, token); if (current === askRequest.current) setAnswer(result); }
-    catch (error) { if (current === askRequest.current) setAskError(aiMessage(error)); }
+    catch (error) { if (current === askRequest.current) { if (error instanceof ApiError && error.status === 401) { signOut(); navigate("/login", { replace: true }); } else setAskError(aiMessage(error)); } }
     finally { if (current === askRequest.current) setAskLoading(false); }
   }
 
   return <Card className="ai-card">
-    <div className="ai-heading"><div className="ai-mark"><Sparkles size={20} /></div><div className="ai-title"><p className="eyebrow">GEMINI-POWERED, METRICS-GROUNDED</p><h2>Ask Observatory</h2></div><span className="ai-beta">AI FIELD NOTES</span></div>
+    <div className="ai-heading"><div className="ai-mark"><Sparkles size={20} /></div><div className="ai-title"><p className="eyebrow">GEMINI-POWERED, METRICS-GROUNDED</p><h2>Ask API Lens</h2></div><span className="ai-beta">AI FIELD NOTES</span></div>
     <p className="ai-intro">Get a clear read on your traffic, latency, and errors. Measured facts stay separate from possible explanations.</p>
     <div className="ai-actions"><Button onClick={() => void generateInsights()} busy={insightLoading}><Bot size={16} /> Generate project insights</Button><span>Uses aggregated analytics for this project and range.</span></div>
     {insightLoading && <div className="ai-loading"><LoadingState label="Gemini is reading the metrics" /></div>}
     {insightError && <div className="ai-error" role="alert"><strong>Insights are taking a breather.</strong><span>{insightError}</span><small>Check backend Gemini configuration and retry.</small></div>}
-    {insights && <div className="insight-result"><div className="executive-summary"><span className="fact-label">OBSERVATORY SUMMARY</span><p>{insights.executiveSummary}</p><small>Generated {new Date(insights.generatedAt).toLocaleString()}</small></div>
+    {insights && <div className="insight-result"><div className="executive-summary"><span className="fact-label">API LENS SUMMARY</span><p>{insights.executiveSummary}</p><small>Generated {new Date(insights.generatedAt).toLocaleString()}</small></div>
       {insights.observations.length ? <div className="ai-columns"><section className="ai-observations"><h3><span className="fact-dot" /> Observed facts</h3>{insights.observations.map((item, index) => <article className="ai-fact" key={`${item.category}-${index}`}><b>{item.title}</b><p>{item.fact}</p><small>{item.evidence}</small></article>)}</section>
         <section className="ai-interpretations"><h3><Lightbulb size={15} /> Possible explanations</h3>{insights.possibleExplanations.length ? <ul>{insights.possibleExplanations.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p className="ai-quiet">No additional explanations were needed.</p>}
           <h3 className="recommendation-title"><Sparkles size={15} /> Try next</h3>{insights.recommendations.length ? <ul className="recommendation-list">{insights.recommendations.map((item, index) => <li key={index}><b>{item.action}</b><span>{item.rationale}</span></li>)}</ul> : <p className="ai-quiet">No recommendations for this range.</p>}</section></div>

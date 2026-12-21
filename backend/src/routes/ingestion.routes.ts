@@ -5,6 +5,7 @@ import { validate } from "../middleware/validate.js";
 import { AppError } from "../utils/errors.js";
 import { telemetrySchema, type TelemetryInput, type TelemetryMessage } from "../validators/telemetry.validators.js";
 import { publishTelemetry } from "../services/rabbitmq.service.js";
+import { logger } from "../config/logger.js";
 
 export type TelemetryPublisher = (message: TelemetryMessage) => Promise<void>;
 
@@ -37,11 +38,11 @@ export function createIngestionRouter(dependencies: IngestionDependencies = {}) 
         throw new AppError(503, "INGESTION_UNAVAILABLE", "Telemetry could not be queued; retry later");
       }
 
-      console.info("Telemetry event queued", {
+      logger.info({
         projectId,
         method: event.method,
         statusCode: event.statusCode,
-      });
+      }, "Telemetry event queued");
       res.status(202).json({ success: true });
     },
   );

@@ -1,6 +1,7 @@
 import amqp, { type ChannelModel, type ConfirmChannel, type SocketOptions } from "amqplib";
 import { once } from "node:events";
 import { env } from "../config/env.js";
+import { logger } from "../config/logger.js";
 import type { TelemetryMessage } from "../validators/telemetry.validators.js";
 
 export const TELEMETRY_QUEUE = "api-lens.telemetry";
@@ -87,10 +88,10 @@ export async function publishTelemetry(message: TelemetryMessage): Promise<void>
     await publish(message);
   } catch (error) {
     // Do not log broker URLs, credentials, API keys, or telemetry payloads.
-    console.error("RabbitMQ telemetry publish failed", {
+    logger.error({
       projectId: message.projectId,
       errorName: error instanceof Error ? error.name : "UnknownError",
-    });
+    }, "RabbitMQ telemetry publish failed");
     throw error;
   }
 }

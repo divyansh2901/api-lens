@@ -23,8 +23,11 @@ import { z } from "zod/v4";
  * - password: minimum 8 characters (basic security requirement)
  */
 export const signupSchema = z.object({
-  email: z.email("Invalid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  email: z.string().trim().pipe(z.email("Invalid email address")),
+  password: z.string().min(8, "Password must be at least 8 characters").refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+    "Password must be 72 UTF-8 bytes or fewer",
+  ),
 });
 
 /**
@@ -35,8 +38,11 @@ export const signupSchema = z.object({
  *   we're checking against the stored hash, not creating a new password)
  */
 export const loginSchema = z.object({
-  email: z.email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().trim().pipe(z.email("Invalid email address")),
+  password: z.string().min(1, "Password is required").refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+    "Password must be 72 UTF-8 bytes or fewer",
+  ),
 });
 
 /**

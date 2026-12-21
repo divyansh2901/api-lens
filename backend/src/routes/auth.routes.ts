@@ -1,6 +1,7 @@
 import { Router } from "express";
 import * as authController from "../controllers/auth.controller.js";
 import { validate } from "../middleware/validate.js";
+import { authRateLimit } from "../middleware/rate-limits.js";
 import { signupSchema, loginSchema } from "../validators/auth.validators.js";
 
 /**
@@ -27,6 +28,8 @@ import { signupSchema, loginSchema } from "../validators/auth.validators.js";
  * So these become: POST /api/auth/signup and POST /api/auth/login
  */
 const router = Router();
+
+router.use(authRateLimit);
 
 router.post("/signup", validate(signupSchema), authController.signup);
 router.post("/login", validate(loginSchema), authController.login);

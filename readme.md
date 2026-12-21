@@ -594,7 +594,7 @@ npm run db:deploy   # Apply committed migrations in a deployment environment
 
 For local development, `db:migrate` uses Prisma's development migration flow. Commit the generated migration directory when changing the Prisma schema. `db:deploy` applies existing migrations without creating new ones.
 
-The server validates `DATABASE_URL`, `JWT_SECRET`, and the AMQP scheme in `RABBITMQ_URL` at startup. The broker URL defaults to local RabbitMQ when unset. Keep `.env` private; `.env.example` contains placeholders only.
+The server validates `DATABASE_URL`, `JWT_SECRET`, the AMQP scheme in `RABBITMQ_URL`, CORS origins, rate-limit settings, and the Gemini timeout at startup. The broker URL defaults to local RabbitMQ when unset. Keep `.env` private; `.env.example` contains placeholders only.
 
 Gemini is optional. To enable Phase 9, set `GEMINI_API_KEY` in `backend/.env`; optionally configure `GEMINI_MODEL` and `GEMINI_TIMEOUT_MS`. The dashboard never receives this key. See [AI_API.md](backend/AI_API.md) for endpoint behavior and response formats.
 
@@ -1471,7 +1471,7 @@ Show generated explanations.
 
 ## Ask API Lens
 
-Future conversational interface.
+Conversational interface backed by project-scoped analytics data.
 
 Example:
 
@@ -1882,19 +1882,13 @@ AI insight endpoint
 Dashboard AI section
 ```
 
-Then consider:
-
-```text
-Ask API Lens
-```
-
 Implemented with Google's official Gemini JavaScript SDK. Project-scoped insights and Ask Observatory use bounded Phase 7 analytics, structured output validation, provider timeout/error handling, and per-user request limits. The Gemini key remains backend-only.
 
 ---
 
 ## Phase 10 — Hardening
 
-Add:
+Implemented in Phases 1–9 and extended in Phase 10:
 
 ```text
 Validation
@@ -1906,11 +1900,13 @@ Rate limiting
 Input sanitization
 ```
 
+Phase 10 hardening is implemented with Helmet security headers, an explicit CORS origin allowlist, configurable per-IP auth/API/ingestion limits, Pino JSON request and application logs, sanitized error responses, stronger auth input validation, request IDs, and graceful server shutdown. The in-memory request limiters are per process; a shared store is a deployment concern if the backend is scaled across instances.
+
 ---
 
 ## Phase 11 — Docker + Deployment
 
-Containerize:
+Implemented with Dockerfiles and Docker Compose. Containerize:
 
 ```text
 Backend
@@ -1919,7 +1915,7 @@ Frontend
 RabbitMQ
 ```
 
-Use Docker Compose for local infrastructure where appropriate.
+Compose provisions PostgreSQL and RabbitMQ for local use, runs schema migrations before application services, and includes health checks, persistent volumes, and a same-origin Nginx gateway. A TLS reverse proxy or managed ingress should be used for public deployment.
 
 PostgreSQL may remain hosted through Neon during development/deployment if appropriate.
 
@@ -1993,22 +1989,37 @@ Failure handling
 
 # 31. Docker Strategy
 
-Docker should be introduced after the core functionality works.
+Run the complete local stack with Docker Compose:
 
-Do not start with complicated container orchestration.
-
-Initial Docker Compose may include:
-
-```text
-backend
-worker
-rabbitmq
-frontend
+```bash
+cp docker.env.example .env
+# Generate three separate values with: openssl rand -hex 32
+# Use them for POSTGRES_PASSWORD, RABBITMQ_PASSWORD, and JWT_SECRET in .env.
+docker compose up --build
 ```
 
-PostgreSQL can remain Neon during development if desired.
+Open the dashboard at `http://localhost:8080`. Nginx serves the dashboard and proxies `/api`, `/ingest`, and `/health` to the backend, keeping dashboard requests same-origin. The backend and worker are internal services; PostgreSQL and RabbitMQ management bind to loopback host ports by default.
 
-Later, local PostgreSQL can be added to Docker Compose if useful.
+Compose starts PostgreSQL and RabbitMQ with health checks, applies Prisma migrations with a one-shot migration job, then starts the backend, telemetry worker, and dashboard. Named volumes retain database and broker data. Use `docker compose down` to stop the services and `docker compose down -v` only when you intentionally want to delete persisted data.
+
+To verify the complete request path, create an account and project in the dashboard, generate a project API key, and copy it while it is shown once. In a second terminal, start the included Express example and point it at the Compose gateway:
+
+```bash
+cd sdk
+npm install
+npm run build
+API_LENS_API_KEY='paste-your-project-key-here' \
+API_LENS_INGESTION_URL='http://localhost:8080/ingest' \
+node examples/sample-app.mjs
+```
+
+In another terminal, call `curl http://localhost:3000/users/demo`. Refresh the dashboard; the request should appear after the worker persists it. Never commit the key or paste it into chat.
+
+The backend Dockerfile builds one runtime image for both the HTTP API and worker. The runtime image omits development dependencies and runs as an unprivileged user. The migration job uses a separate image target that includes the Prisma CLI. The frontend image uses a multi-stage Vite build and Nginx static server. Docker build contexts exclude local environments, dependencies, and generated build output so secrets are not copied into the images.
+
+For public deployment, place a TLS-enabled reverse proxy or managed load balancer in front of the dashboard's loopback-bound port. Use long random secrets, back up the PostgreSQL volume, and configure `TRUST_PROXY_HOPS` to match the trusted proxy chain. For hosted PostgreSQL, set the service's `DATABASE_URL` and remove the bundled PostgreSQL service/connection dependency. Keep RabbitMQ private and protect its management console. Gemini remains optional; set `GEMINI_API_KEY` only in the backend environment.
+
+An existing database created with `prisma db push` and no `_prisma_migrations` history must be baselined before using Compose against it. The committed migration chain creates the schema on a fresh database; do not apply its initial migration directly to tables that already exist.
 
 ---
 
@@ -2380,9 +2391,8 @@ Potential future features:
 
 ## AI
 
-* Ask API Lens.
 * Historical comparisons.
-* Anomaly detection.
+* More advanced anomaly detection and alerting.
 * Root-cause assistance.
 * AI-generated incident summaries.
 

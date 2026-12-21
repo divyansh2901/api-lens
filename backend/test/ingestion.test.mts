@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/api_lens_test";
 process.env.JWT_SECRET ??= "test-secret-that-is-long-enough-123456";
 process.env.RABBITMQ_URL ??= "amqp://guest:guest@127.0.0.1:5672";
+process.env.LOG_LEVEL ??= "silent";
 
 const [{ default: express }, { createIngestionRouter }, { errorHandler }, { AppError }, apiKeys, rabbit, worker, requestLogs, prismaClient] = await Promise.all([
   import("express"),

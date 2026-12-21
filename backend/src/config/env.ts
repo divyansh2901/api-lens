@@ -26,6 +26,38 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT must be an integer between 1 and 65535.");
 }
 
+function positiveInteger(name: string, fallback: number, maximum = 1_000_000): number {
+  const value = Number(process.env[name]?.trim() || String(fallback));
+  if (!Number.isInteger(value) || value < 1 || value > maximum) {
+    throw new Error(`${name} must be an integer between 1 and ${maximum}.`);
+  }
+  return value;
+}
+
+const corsOrigins = (process.env.CORS_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+  .map((origin) => {
+    try {
+      const parsed = new URL(origin);
+      if (!new Set(["http:", "https:"]).has(parsed.protocol) || parsed.origin !== origin.replace(/\/$/, "")) throw new Error();
+      return parsed.origin;
+    } catch {
+      throw new Error("CORS_ORIGINS must be a comma-separated list of HTTP or HTTPS origins without paths.");
+    }
+  });
+
+const logLevel = process.env.LOG_LEVEL?.trim() || "info";
+if (!["trace", "debug", "info", "warn", "error", "fatal", "silent"].includes(logLevel)) {
+  throw new Error("LOG_LEVEL must be trace, debug, info, warn, error, fatal, or silent.");
+}
+
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS?.trim() || "0");
+if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0 || trustProxyHops > 5) {
+  throw new Error("TRUST_PROXY_HOPS must be an integer between 0 and 5.");
+}
+
 const rabbitMqUrl = process.env.RABBITMQ_URL?.trim() || "amqp://localhost:5672";
 try {
   const parsed = new URL(rabbitMqUrl);
@@ -41,6 +73,12 @@ export const env = {
   JWT_SECRET: jwtSecret,
   PORT: port,
   RABBITMQ_URL: rabbitMqUrl,
+  CORS_ORIGINS: corsOrigins,
+  LOG_LEVEL: logLevel as "trace" | "debug" | "info" | "warn" | "error" | "fatal" | "silent",
+  TRUST_PROXY_HOPS: trustProxyHops,
+  AUTH_RATE_LIMIT_MAX: positiveInteger("AUTH_RATE_LIMIT_MAX", 20),
+  API_RATE_LIMIT_MAX: positiveInteger("API_RATE_LIMIT_MAX", 600),
+  INGEST_RATE_LIMIT_MAX: positiveInteger("INGEST_RATE_LIMIT_MAX", 600),
   // AI is optional so existing API features continue working without Gemini configured.
   GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() || undefined,
   GEMINI_MODEL: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",

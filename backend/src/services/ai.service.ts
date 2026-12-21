@@ -5,6 +5,7 @@ import type { AskAnalyticsInput } from "../validators/ai.validators.js";
 import { analyticsService, type AnalyticsService } from "./analytics.service.js";
 import { env } from "../config/env.js";
 import { AppError } from "../utils/errors.js";
+import { logger } from "../config/logger.js";
 
 const insightSchema = {
   type: "object",
@@ -100,10 +101,10 @@ export function mapGeminiError(error: unknown): AppError {
     return new AppError(504, "AI_TIMEOUT", "Gemini did not respond before the request timed out");
   }
   if (status === 401 || status === 403) {
-    console.error("Gemini rejected the configured credentials", { status });
+    logger.error({ status }, "Gemini rejected the configured credentials");
     return new AppError(503, "AI_CONFIGURATION_ERROR", "Gemini is not available due to a server configuration issue");
   }
-  console.error("Gemini request failed", { status: Number.isFinite(status) ? status : undefined, name: candidate?.name });
+  logger.error({ status: Number.isFinite(status) ? status : undefined, name: candidate?.name }, "Gemini request failed");
   return new AppError(502, "AI_PROVIDER_ERROR", "Gemini could not complete this request");
 }
 

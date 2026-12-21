@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/api_lens_test";
 process.env.JWT_SECRET ??= "test-secret-that-is-long-enough-123456";
 process.env.RABBITMQ_URL ??= "amqp://guest:guest@127.0.0.1:5672";
+process.env.LOG_LEVEL ??= "silent";
 
 const [{ default: express }, { createAnalyticsRouter }, { createAnalyticsService }, { AppError }, { errorHandler }] = await Promise.all([
   import("express"),
@@ -225,7 +226,9 @@ test("time range and pagination inputs reject invalid or excessive values", asyn
   assert.equal(reversed.status, 400);
   const tooWide = await get(`/api/analytics/${ownerProjectId}/overview?from=2026-10-01T00:00:00.000Z&to=2026-11-01T00:00:00.000Z`);
   assert.equal(tooWide.status, 400);
-  const futureEnd = await get(`/api/analytics/${ownerProjectId}/overview?from=2026-11-20T10:00:00.000Z&to=2026-11-21T10:00:00.000Z`);
+  const futureFrom = new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000).toISOString();
+  const futureTo = new Date(Date.now() + 3 * 24 * 60 * 60 * 1_000).toISOString();
+  const futureEnd = await get(`/api/analytics/${ownerProjectId}/overview?from=${futureFrom}&to=${futureTo}`);
   assert.equal(futureEnd.status, 400);
   const invalidPage = await get(`/api/analytics/${ownerProjectId}/recent-requests?page=0&limit=1000`);
   assert.equal(invalidPage.status, 400);

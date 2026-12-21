@@ -1,0 +1,13 @@
+.git
+.agents
+.aws
+.codex
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+dist
+**/dist
+*.log
+**/*.log
