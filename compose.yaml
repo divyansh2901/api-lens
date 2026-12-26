@@ -54,6 +54,8 @@ services:
       dockerfile: Dockerfile
       target: runtime
     restart: unless-stopped
+    env_file:
+      - ./backend/.env
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://api_lens:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/api_lens?schema=public
@@ -66,9 +68,6 @@ services:
       AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-20}
       API_RATE_LIMIT_MAX: ${API_RATE_LIMIT_MAX:-600}
       INGEST_RATE_LIMIT_MAX: ${INGEST_RATE_LIMIT_MAX:-600}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
-      GEMINI_TIMEOUT_MS: ${GEMINI_TIMEOUT_MS:-20000}
     expose:
       - "5000"
     depends_on:

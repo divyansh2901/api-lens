@@ -19,7 +19,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     finally { setBusy(false); }
   }
   return <main className="auth-page">
-    <div className="auth-brand"><a href="/" className="brand-mark"><span className="brand-symbol">◒</span> API LENS</a><span className="brand-dot" /></div>
+    <div className="auth-brand"><a href="/" className="brand-mark"><img className="brand-logo" src="/api-lens-logo.png" alt="API Lens" /><span>API LENS</span></a><span className="brand-dot" /></div>
     <div className="auth-wrap">
       <section className="auth-copy">
         <span className="sticker">OBSERVE THE GOOD STUFF <Sparkles size={15} /></span>
@@ -39,6 +39,8 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
           {error && <p className="form-error" role="alert">{error}</p>}
           <Button type="submit" busy={busy} className="auth-submit">{signup ? "Create account" : "Sign in"}<ArrowRight size={17} /></Button>
         </form>
+        <div className="oauth-divider"><span>OR</span></div>
+        <Button type="button" className="button-neutral google-button" onClick={() => { window.location.href = "/api/auth/google"; }}>Continue with Google</Button>
         <p className="auth-switch">{signup ? "Already have an account?" : "New around here?"} <Link to={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create an account"}</Link></p>
         <div className="form-footnote">JWT-protected dashboard <span>·</span> No tracking pixels here</div>
       </section>

@@ -123,7 +123,7 @@ export async function login(data: LoginInput) {
   }
 
   // 3. Compare password with stored hash
-  const isPasswordValid = await bcrypt.compare(data.password, user.passwordHash);
+  const isPasswordValid = user.passwordHash ? await bcrypt.compare(data.password, user.passwordHash) : false;
 
   if (!isPasswordValid) {
     throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
@@ -140,4 +140,29 @@ export async function login(data: LoginInput) {
       email: user.email,
     },
   };
+}
+
+export function googleAuthorizationUrl(state: string): string {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new AppError(503, "GOOGLE_AUTH_NOT_CONFIGURED", "Google login is not configured");
+  const params = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: env.GOOGLE_REDIRECT_URI, response_type: "code", scope: "openid email profile", access_type: "offline", prompt: "select_account", state });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+}
+
+export async function loginWithGoogle(code: string) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new AppError(503, "GOOGLE_AUTH_NOT_CONFIGURED", "Google login is not configured");
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: env.GOOGLE_REDIRECT_URI, grant_type: "authorization_code" }) });
+  if (!tokenResponse.ok) throw new AppError(401, "GOOGLE_AUTH_FAILED", "Google authorization could not be completed");
+  const tokenData = await tokenResponse.json() as { access_token?: string };
+  if (!tokenData.access_token) throw new AppError(401, "GOOGLE_AUTH_FAILED", "Google authorization could not be completed");
+  const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${tokenData.access_token}` } });
+  if (!profileResponse.ok) throw new AppError(401, "GOOGLE_AUTH_FAILED", "Google profile could not be verified");
+  const profile = await profileResponse.json() as { sub?: string; email?: string; email_verified?: boolean };
+  if (!profile.sub || !profile.email || profile.email_verified !== true) throw new AppError(401, "GOOGLE_EMAIL_UNVERIFIED", "A verified Google email is required");
+  const email = profile.email.toLowerCase();
+  let user = await prisma.user.findUnique({ where: { googleId: profile.sub } });
+  if (!user) {
+    user = await prisma.user.findUnique({ where: { email } });
+    user = user ? await prisma.user.update({ where: { id: user.id }, data: { googleId: profile.sub } }) : await prisma.user.create({ data: { email, googleId: profile.sub } });
+  }
+  return { token: generateToken(user.id), user: { id: user.id, email: user.email } };
 }

@@ -76,7 +76,9 @@ export function createGeminiGenerator(apiKey: string | undefined): GeminiGenerat
             responseJsonSchema: schema,
             temperature: 0.2,
             maxOutputTokens: 1800,
-            httpOptions: { timeout: env.GEMINI_TIMEOUT_MS, retryOptions: { attempts: 1 } },
+            // Gemini can return transient 503s even when the key and model are valid.
+            // Keep retries bounded so the dashboard remains responsive during outages.
+            httpOptions: { timeout: env.GEMINI_TIMEOUT_MS, retryOptions: { attempts: 3 } },
           },
         });
         const text = result.text;
@@ -97,7 +99,7 @@ export function mapGeminiError(error: unknown): AppError {
   if (status === 429 || message.includes("rate limit") || message.includes("resource_exhausted")) {
     return new AppError(429, "AI_RATE_LIMITED", "Gemini is rate-limiting requests. Please try again shortly");
   }
-  if (status === 408 || candidate?.name === "AbortError" || message.includes("timeout")) {
+  if (status === 408 || status === 504 || candidate?.name === "AbortError" || message.includes("timeout")) {
     return new AppError(504, "AI_TIMEOUT", "Gemini did not respond before the request timed out");
   }
   if (status === 401 || status === 403) {

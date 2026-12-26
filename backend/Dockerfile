@@ -2,7 +2,10 @@ FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
 ENV DATABASE_URL="postgresql://build:build@127.0.0.1:5432/api_lens"
-RUN apt-get update \
+# Docker Desktop's Linux VM can briefly lag the Windows host clock. Disable
+# timestamp validation during image creation so local builds are not blocked
+# by Debian metadata being reported as "not valid yet".
+RUN apt-get -o Acquire::Check-Date=false -o Acquire::Check-Valid-Until=false update \
   && apt-get install -y --no-install-recommends ca-certificates openssl python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 
@@ -21,7 +24,7 @@ CMD ["npm", "run", "db:deploy"]
 
 FROM node:22-bookworm-slim AS production-dependencies
 WORKDIR /app
-RUN apt-get update \
+RUN apt-get -o Acquire::Check-Date=false -o Acquire::Check-Valid-Until=false update \
   && apt-get install -y --no-install-recommends ca-certificates openssl python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
@@ -30,7 +33,7 @@ RUN npm ci --omit=dev
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-RUN apt-get update \
+RUN apt-get -o Acquire::Check-Date=false -o Acquire::Check-Valid-Until=false update \
   && apt-get install -y --no-install-recommends ca-certificates openssl libstdc++6 \
   && rm -rf /var/lib/apt/lists/* \
   && groupadd --system app \

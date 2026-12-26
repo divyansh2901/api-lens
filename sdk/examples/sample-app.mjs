@@ -1,4 +1,5 @@
 import express from "express";
+import { pathToFileURL } from "node:url";
 import { apiLens } from "../dist/index.js";
 
 export function createSampleApp({ apiKey = "lens_example_key", ingestionUrl, onDeliveryError } = {}) {
@@ -19,7 +20,7 @@ export function createSampleApp({ apiKey = "lens_example_key", ingestionUrl, onD
   return app;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const app = createSampleApp({
     apiKey: process.env.API_LENS_API_KEY ?? "lens_example_key",
     ingestionUrl: process.env.API_LENS_INGESTION_URL,

@@ -83,6 +83,10 @@ export const env = {
   GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() || undefined,
   GEMINI_MODEL: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
   GEMINI_TIMEOUT_MS: Number(process.env.GEMINI_TIMEOUT_MS?.trim() || "20000"),
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || undefined,
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET?.trim() || undefined,
+  GOOGLE_REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI?.trim() || "http://localhost:8080/api/auth/google/callback",
+  FRONTEND_URL: process.env.FRONTEND_URL?.trim() || "http://localhost:8080",
 };
 
 if (!Number.isInteger(env.GEMINI_TIMEOUT_MS) || env.GEMINI_TIMEOUT_MS < 1_000 || env.GEMINI_TIMEOUT_MS > 120_000) {

@@ -33,5 +33,7 @@ router.use(authRateLimit);
 
 router.post("/signup", validate(signupSchema), authController.signup);
 router.post("/login", validate(loginSchema), authController.login);
+router.get("/google", authController.googleStart);
+router.get("/google/callback", authController.googleCallback);
 
 export default router;

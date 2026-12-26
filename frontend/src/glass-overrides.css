@@ -1,0 +1,18 @@
+/* Logo-matched controls: deep owl navy with the magnifier violet accent. */
+.nb-button { border-radius: 12px !important; transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+.nb-button:not(.button-neutral):not(.button-danger):not(.revoke-button) { border-color: rgba(255,255,255,.2) !important; background: linear-gradient(135deg,#17174b 0%,#352080 52%,#5b2de2 100%) !important; color: #fff !important; box-shadow: 0 10px 24px rgba(73,39,183,.28) !important; }
+.nb-button:not(.button-neutral):not(.button-danger):not(.revoke-button):hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.12); box-shadow: 0 14px 30px rgba(91,45,226,.35) !important; }
+.button-neutral, .button-danger { border-radius: 12px !important; }
+.nav-item, .nav-item:hover { border-radius: 12px; }
+.nav-item.active { border-color: rgba(139,109,255,.55); background: linear-gradient(135deg,rgba(34,31,87,.9),rgba(76,42,145,.72)); box-shadow: 0 8px 22px rgba(66,39,145,.25); color: #fff; }
+.range-tabs { border-radius: 12px; overflow: hidden; }
+.range-tabs button.selected { background: linear-gradient(135deg,rgba(29,27,78,.95),rgba(77,43,150,.85)) !important; color: #fff !important; }
+.nb-input { border-radius: 10px; }
+.project-library-item { border-radius: 12px; }
+.live-pill { border-radius: 999px; }
+.profile-popover { border-radius: 16px; }
+.dialog-card { border-radius: 18px; }
+.metric-card, .traffic-card, .status-card, .endpoint-card, .error-card, .signal-card, .requests-card, .ai-card { border-radius: 18px; overflow: hidden; }
+.metric-icon, .signal-icon { border-radius: 10px; }
+.status-badge, .method-tag, .request-count, .attention-chip { border-radius: 7px; }
+.welcome-logo { box-shadow: 0 4px 14px rgba(91,45,226,.28); }
